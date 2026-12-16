@@ -1,8 +1,8 @@
-import { useContext, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { addDoc, collection, Timestamp } from 'firebase/firestore'
 import { db } from '../../../../firebase/config'
 import { AuthContext } from '../../../../context/Context'
+import { Empty, Money, Note, Page } from '../../../shared/ui'
 import Steps from './Steps'
 import EventInfoStep from './EventInfoStep'
 import DjSelectStep from '../../../../Forms/DjSelectStep'
@@ -28,6 +28,8 @@ export default function CreateBooking() {
     venueId: '', venueName: '', venueLocation: '', venueCapacity: 0, venueAmenities: [], venuePricePerHour: 0,
   })
 
+  useEffect(() => { window.scrollTo(0, 0) }, [step])
+
   const update = (patch) => setForm((prev) => ({ ...prev, ...patch }))
 
   const venueCost = useMemo(() => Number(form.venuePricePerHour || 0) * Number(form.durationHours || 0), [form.venuePricePerHour, form.durationHours])
@@ -38,10 +40,10 @@ export default function CreateBooking() {
 
   function next() {
     setError(''); setSuccess('')
-    if (step === 1) { if (!form.eventType) return setError('Choose event type.'); if (!form.eventDate) return setError('Choose event date.'); if (!form.startTime) return setError('Choose start time.'); }
-    if (step === 3) { if (!form.decorationIds.length) return setError('Choose at least 1 decoration.'); }
-    if (step === 4) { if (!form.photoId) return setError('Choose a photographer.'); }
-    if (step === 5) { if (!form.venueId) return setError('Choose a venue.'); }
+    if (step === 1) { if (!form.eventType) return setError('اختار نوع المناسبة.'); if (!form.eventDate) return setError('اختار التاريخ.'); if (!form.startTime) return setError('اختار ساعة البداية.'); }
+    if (step === 3) { if (!form.decorationIds.length) return setError('اختار ديكور واحد على الأقل.'); }
+    if (step === 4) { if (!form.photoId) return setError('اختار مصوّر.'); }
+    if (step === 5) { if (!form.venueId) return setError('اختار قاعة.'); }
     setStep((s) => Math.min(s + 1, 6))
   }
 
@@ -63,13 +65,13 @@ export default function CreateBooking() {
   async function submitBooking() {
     try {
       setError(''); setSuccess('')
-      if (!form.decorationIds.length) return setError('Choose at least 1 decoration.')
-      if (!form.photoId) return setError('Choose a photographer.')
-      if (!form.venueId) return setError('Choose a venue.')
+      if (!form.decorationIds.length) return setError('اختار ديكور واحد على الأقل.')
+      if (!form.photoId) return setError('اختار مصوّر.')
+      if (!form.venueId) return setError('اختار قاعة.')
 
       const dateTimeISO = `${form.eventDate}T${form.startTime}`
       const dateObj = new Date(dateTimeISO)
-      if (Number.isNaN(dateObj.getTime())) return setError('Invalid date/time.')
+      if (Number.isNaN(dateObj.getTime())) return setError('التاريخ أو الساعة مش مزبوطين.')
 
       const bookingData = {
         eventType: form.eventType, eventDate: Timestamp.fromDate(dateObj), startTime: form.startTime,
@@ -85,141 +87,85 @@ export default function CreateBooking() {
         costs: { djCost, venueCost, decorCost, photoCost }, totalPrice: total,
       }
 
-      const docRef = await addDoc(collection(db, 'BOOKINGS'), bookingData)
-      setSuccess(`Booking sent! ID: ${docRef.id}`)
+      await addDoc(collection(db, 'BOOKINGS'), bookingData)
+      setSuccess('انبعت طلبك. بتلاقيه بصفحة حجوزاتي.')
     } catch (e) {
-      setSuccess(''); setError(e.message || 'Failed to create booking')
+      console.error(e)
+      setSuccess(''); setError('ما انبعت الطلب. جرّب كمان مرة.')
     }
   }
 
-  if (!AuthUser) return (
-    <div className="min-h-screen bg-black pt-28 flex items-center justify-center px-8">
-      <div className="liquid-glass rounded-[1.25rem] p-8 text-center max-w-md">
-        <h1 className="font-heading italic text-white text-3xl tracking-tight mb-2">Create Event Booking</h1>
-        <p className="text-sm text-white/50 font-body">Please login first.</p>
-      </div>
-    </div>
-  )
-
-  if (!isRegular) return (
-    <div className="min-h-screen bg-black pt-28 flex items-center justify-center px-8">
-      <div className="liquid-glass rounded-[1.25rem] p-8 text-center max-w-md">
-        <h1 className="font-heading italic text-white text-3xl tracking-tight mb-2">Create Event Booking</h1>
-        <p className="text-sm text-white/50 font-body">Only regular users can create bookings. Your role: <b>{role || 'missing'}</b></p>
-      </div>
-    </div>
-  )
+  if (!AuthUser) return <Page title="حجز جديد"><Empty>سجّل دخول بالأول.</Empty></Page>
+  if (!isRegular) return <Page title="حجز جديد"><Empty>الحجز لحسابات الزباين بس.</Empty></Page>
 
   return (
-    <div className="min-h-screen bg-black pt-28 pb-16 px-8 lg:px-16">
-      <motion.div
-        initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
-        animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
-        className="max-w-4xl mx-auto"
-      >
-        <div className="mb-2">
-          <p className="text-xs font-body text-white/40 tracking-widest uppercase mb-2">// Mission Planner</p>
-          <h1 className="font-heading italic text-white text-4xl md:text-5xl tracking-tight">Create Event Booking</h1>
-          <p className="mt-1 text-sm text-white/50 font-body font-light">Build your custom event package step by step</p>
-        </div>
+    <Page title="حجز جديد" width="max-w-[980px]">
+      <Steps current={step} />
 
-        <div className="mt-8 liquid-glass rounded-full px-6 py-3">
-          <Steps current={step} />
-        </div>
-
-        <motion.div
-          key={step}
-          initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
-          animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="mt-6 liquid-glass rounded-[1.25rem] p-6"
-        >
-          {step === 1 && <EventInfoStep form={form} update={update} />}
-          {step === 2 && (
-            <DjSelectStep
-              selectedId={form.djId}
-              onSelect={(dj) => update({
-                djId: dj?.id || '', djName: dj?.name || dj?.title || '', djEmail: dj?.email || '',
-                djPricePerHour: dj?.pricePerHour || dj?.price || 0,
-                djLocation: dj?.city || dj?.location || dj?.area || dj?.address || '',
-              })}
-            />
-          )}
-          {step === 3 && (
-            <DecorationStep
-              selectedIds={form.decorationIds}
-              onChange={(selectedPkgs) => {
-                const ids = selectedPkgs.map((p) => p.id)
-                const sum = selectedPkgs.reduce((s, p) => s + Number(p.price || 0), 0)
-                update({ decorationIds: ids, decorations: selectedPkgs, decorationsTotal: sum })
-              }}
-            />
-          )}
-          {step === 4 && (
-            <PhotographerStep
-              selectedId={form.photoId}
-              onSelect={(p) => update({
-                photoId: p?.id || '', photoName: p?.name || p?.title || '', photoEmail: p?.email || '',
-                photoPricePerHour: p?.pricePerHour || p?.price || 0,
-                photoLocation: p?.city || p?.location || p?.area || p?.address || '',
-              })}
-            />
-          )}
-          {step === 5 && (
-            <VenueStep
-              selectedId={form.venueId}
-              onSelect={(v) => update({
-                venueId: v?.id || '', venueName: v?.name || v?.title || '', venueLocation: v?.location || v?.city || '',
-                venueCapacity: v?.capacity || 0, venueAmenities: v?.amenities || [],
-                venuePricePerHour: v?.pricePerHour || v?.price || 0,
-              })}
-            />
-          )}
-          {step === 6 && (
-            <PackageCard form={form} total={total} onRemove={removeService} onNotesChange={(notes) => update({ notes })} />
-          )}
-        </motion.div>
-
-        {error && (
-          <div className="mt-4 liquid-glass rounded-full px-4 py-2 inline-block">
-            <p className="text-xs text-red-300 font-body">{error}</p>
-          </div>
+      <div className="mt-7">
+        {step === 1 && <EventInfoStep form={form} update={update} />}
+        {step === 2 && (
+          <DjSelectStep
+            selectedId={form.djId}
+            onSelect={(dj) => update({
+              djId: dj?.id || '', djName: dj?.name || dj?.title || '', djEmail: dj?.email || '',
+              djPricePerHour: dj?.pricePerHour || dj?.price || 0,
+              djLocation: dj?.city || dj?.location || dj?.area || dj?.address || '',
+            })}
+          />
         )}
-        {success && (
-          <div className="mt-4 liquid-glass rounded-full px-4 py-2 inline-block">
-            <p className="text-xs text-green-300 font-body">{success}</p>
-          </div>
+        {step === 3 && (
+          <DecorationStep
+            selectedIds={form.decorationIds}
+            onChange={(selectedPkgs) => {
+              const ids = selectedPkgs.map((p) => p.id)
+              const sum = selectedPkgs.reduce((s, p) => s + Number(p.price || 0), 0)
+              update({ decorationIds: ids, decorations: selectedPkgs, decorationsTotal: sum })
+            }}
+          />
         )}
+        {step === 4 && (
+          <PhotographerStep
+            selectedId={form.photoId}
+            onSelect={(p) => update({
+              photoId: p?.id || '', photoName: p?.name || p?.title || '', photoEmail: p?.email || '',
+              photoPricePerHour: p?.pricePerHour || p?.price || 0,
+              photoLocation: p?.city || p?.location || p?.area || p?.address || '',
+            })}
+          />
+        )}
+        {step === 5 && (
+          <VenueStep
+            selectedId={form.venueId}
+            onSelect={(v) => update({
+              venueId: v?.id || '', venueName: v?.name || v?.title || '', venueLocation: v?.location || v?.city || '',
+              venueCapacity: v?.capacity || 0, venueAmenities: v?.amenities || [],
+              venuePricePerHour: v?.pricePerHour || v?.price || 0,
+            })}
+          />
+        )}
+        {step === 6 && (
+          <PackageCard form={form} total={total} onRemove={removeService} onNotesChange={(notes) => update({ notes })} />
+        )}
+      </div>
 
-        <div className="flex items-center gap-3 mt-6">
-          <button onClick={back} type="button" disabled={step === 1}
-            className="liquid-glass rounded-full px-5 py-2.5 text-sm text-white/60 font-body disabled:opacity-30 hover:text-white transition-colors">
-            Back
+      <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-2 border-t border-line bg-white px-4 py-3 md:mx-0 md:px-0">
+        <Note error={error} success={success} className="w-full" />
+        {step > 1 && <button onClick={back} type="button" className="btn-line">رجوع</button>}
+        {step === 2 && (
+          <button type="button" className="btn-line" onClick={() => { update({ djId: '', djName: '', djEmail: '', djPricePerHour: 0, djLocation: '' }); setError(''); setSuccess(''); setStep((s) => Math.min(s + 1, 6)) }}>
+            تخطّى
           </button>
+        )}
+        {step === 6 && <button onClick={editServices} type="button" className="btn-line">عدّل الخدمات</button>}
 
-          {step === 2 && (
-            <button type="button" onClick={() => { update({ djId: '', djName: '', djEmail: '', djPricePerHour: 0, djLocation: '' }); setError(''); setSuccess(''); setStep((s) => Math.min(s + 1, 6)); }}
-              className="liquid-glass rounded-full px-5 py-2.5 text-sm text-white/60 font-body hover:text-white transition-colors">
-              Skip
-            </button>
-          )}
-
-          {step < 6 ? (
-            <button onClick={next} type="button" className="liquid-glass-strong rounded-full px-6 py-2.5 text-sm font-medium text-white ml-auto">
-              {step === 5 ? 'Review Package →' : 'Next →'}
-            </button>
-          ) : (
-            <>
-              <button onClick={editServices} type="button" className="liquid-glass rounded-full px-5 py-2.5 text-sm text-white/60 font-body hover:text-white transition-colors ml-auto">
-                Edit Services
-              </button>
-              <button onClick={submitBooking} type="button" className="liquid-glass-strong rounded-full px-6 py-2.5 text-sm font-medium text-white">
-                Send Booking →
-              </button>
-            </>
-          )}
-        </div>
-      </motion.div>
-    </div>
+        <span className="ms-auto flex items-center gap-4">
+          {step > 1 && step < 6 && total > 0 && <span className="hidden sm:inline"><span className="text-soft">المجموع </span><b className="text-xl"><Money value={total} /></b></span>}
+          {step < 6
+            ? <button onClick={next} type="button" className="btn-dark px-8">{step === 5 ? 'راجع الطلب' : 'كمّل'}</button>
+            : <button onClick={submitBooking} type="button" className="btn-dark px-8">ابعت الطلب</button>}
+        </span>
+      </div>
+    </Page>
   )
 }

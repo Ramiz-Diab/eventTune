@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import { AuthContext } from '../../../../context/Context'
+import { Note, Page } from '../../../shared/ui'
 import Pro_Header from './Pro_Header'
 import Pro_Card from './Pro_Card'
 import Pro_Stats from './Pro_Stats'
@@ -30,7 +30,8 @@ export default function DJProfile() {
         if (doc0) setDjDoc({ id: doc0.id, ...doc0.data() })
         else setDjDoc(null)
       } catch (e) {
-        setError(e.message || 'Failed to load DJ profile')
+        console.error(e)
+        setError('ما قدرنا نفتح ملفك. حدّث الصفحة وجرّب كمان مرة.')
       }
     }
     loadDJ()
@@ -41,29 +42,24 @@ export default function DJProfile() {
     email: djDoc?.email || AuthUser?.email || '-',
     phone: djDoc?.phone || '-',
     city: djDoc?.city || djDoc?.location || '-',
-    bio: djDoc?.bio || 'Add a short bio about your style and experience.',
-    genres: djDoc?.genres || ['Wedding', 'House', 'Pop'],
+    bio: djDoc?.bio || 'اكتب نبذة قصيرة عن ستايلك وخبرتك.',
+    genres: djDoc?.genres || djDoc?.tags || [],
     pricePerHour: djDoc?.pricePerHour ?? 250,
     rating: djDoc?.rating ?? 4.8,
     completed: djDoc?.completedBookings ?? 12,
     photoURL: djDoc?.profileImage || djDoc?.photoURL || '',
+    portfolio: djDoc?.portfolio || [],
   }), [djDoc, AuthUser])
 
   return (
-    <div className="min-h-screen bg-black pt-28 pb-16 px-8 lg:px-16">
-      <div className="max-w-5xl mx-auto">
-        <Pro_Header />
-        {error && (
-          <div className="liquid-glass rounded-full px-4 py-2 mb-6 inline-block">
-            <p className="text-xs text-red-300 font-body">{error}</p>
-          </div>
-        )}
-        <div className="space-y-6">
-          <Pro_Card profile={profile} />
-          <Pro_Stats profile={profile} />
-          <Pro_Grid />
-        </div>
+    <Page width="max-w-[980px]">
+      <Pro_Header />
+      <Note error={error} className="mb-5" />
+      <div className="space-y-5">
+        <Pro_Card profile={profile} />
+        <Pro_Stats profile={profile} />
+        <Pro_Grid portfolio={profile.portfolio} />
       </div>
-    </div>
+    </Page>
   )
 }

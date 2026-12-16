@@ -1,27 +1,16 @@
 import { Link } from 'react-router-dom'
-import profile from '../../assets/man.png'
 
 export default function UserNavProfile({ user, logout }) {
   const profileLink = user.role === 'dj' ? '/djprofile' : '/profile'
+  const name = user.name || 'حسابي'
 
   return (
-    <div className="flex items-center gap-3">
-      <Link
-        to={profileLink}
-        className="w-8 h-8 liquid-glass rounded-full flex items-center justify-center overflow-hidden"
-      >
-        <img src={profile} alt="Profile" className="w-full h-full object-cover opacity-70" />
+    <div className="flex items-center gap-2">
+      <Link to={profileLink} className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl px-2 hover:bg-wash">
+        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wash font-semibold">{name.trim().charAt(0).toUpperCase()}</span>
+        <bdi className="max-w-[130px] truncate font-medium">{name}</bdi>
       </Link>
-
-      <span className="text-xs text-white/70 font-body hidden md:block">{user.name}</span>
-
-      <button
-        type="button"
-        onClick={logout}
-        className="text-xs text-white/40 hover:text-white font-body transition-colors"
-      >
-        Logout
-      </button>
+      <button type="button" onClick={logout} className="min-h-[44px] rounded-xl px-3 text-soft hover:bg-wash hover:text-ink">خروج</button>
     </div>
   )
 }

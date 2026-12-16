@@ -1,92 +1,54 @@
-import { useMemo } from 'react'
+import { Money, Rows } from '../Components/shared/ui'
+import { cityLabel, dateLabel, eventLabel } from '../labels'
 
 export default function PackageCard({ form, total, onRemove, onNotesChange }) {
-  const venueCost = useMemo(() => Number(form.venuePricePerHour || 0) * Number(form.durationHours || 0), [form.venuePricePerHour, form.durationHours])
-  const djCost = useMemo(() => Number(form.djPricePerHour || 0) * Number(form.durationHours || 0), [form.djPricePerHour, form.durationHours])
-  const photoCost = useMemo(() => Number(form.photoPricePerHour || 0) * Number(form.durationHours || 0), [form.photoPricePerHour, form.durationHours])
+  const hours = Number(form.durationHours || 0)
+  const hourly = (type, label, id, name, rate, city) => id && { type, label, name, city, rate: Number(rate || 0), cost: Number(rate || 0) * hours }
 
   const services = [
-    { type: 'venue', icon: '🏢', name: form.venueName || 'Venue', details: `₪${form.venuePricePerHour || 0}/hr × ${form.durationHours}h = ₪${venueCost}`, sub: form.venueLocation, extra: null },
-    { type: 'dj', icon: '🎵', name: form.djName || 'DJ', details: `₪${form.djPricePerHour || 0}/hr × ${form.durationHours}h = ₪${djCost}`, sub: form.djLocation, extra: form.djEmail },
-    { type: 'photo', icon: '📸', name: form.photoName || 'Photographer', details: `₪${form.photoPricePerHour || 0}/hr × ${form.durationHours}h = ₪${photoCost}`, sub: form.photoLocation, extra: form.photoEmail },
-  ]
+    hourly('venue', 'القاعة', form.venueId, form.venueName, form.venuePricePerHour, form.venueLocation),
+    hourly('dj', 'الـ DJ', form.djId, form.djName, form.djPricePerHour, form.djLocation),
+    hourly('photo', 'المصوّر', form.photoId, form.photoName, form.photoPricePerHour, form.photoLocation),
+    ...(form.decorations || []).map((d) => ({ type: 'decor', label: 'الديكور', id: d.id, name: d.name || d.title, city: d.city, cost: Number(d.price || 0) })),
+  ].filter(Boolean)
 
   return (
-    <div className="space-y-6">
+    <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
       <div>
-        <h2 className="font-heading italic text-white text-2xl tracking-tight">Your Event Package</h2>
-        <p className="text-xs text-white/40 font-body mt-0.5">Review and finalize your selections</p>
-      </div>
-
-      <div className="liquid-glass rounded-[1rem] p-5">
-        <h3 className="font-heading italic text-white text-lg mb-4">Event Details</h3>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-xs text-white/60 font-body">
-          <div><span className="text-white/30">Type:</span> {form.eventType || '-'}</div>
-          <div><span className="text-white/30">Guests:</span> {form.numberOfGuests} people</div>
-          <div><span className="text-white/30">Date:</span> {form.eventDate || '-'}</div>
-          <div><span className="text-white/30">Time:</span> {form.startTime || '-'}</div>
-          <div><span className="text-white/30">Duration:</span> {form.durationHours} hours</div>
-        </div>
-      </div>
-
-      <div>
-        <h3 className="font-heading italic text-white text-lg mb-3">Selected Services</h3>
-        <div className="space-y-3">
-          {services.map((svc) => (
-            <div key={svc.type} className="liquid-glass rounded-full px-5 py-3 flex items-center gap-4">
-              <span className="text-lg">{svc.icon}</span>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-white font-body">{svc.name}</p>
-                <p className="text-[11px] text-white/50 font-body">{svc.details}</p>
-                {svc.sub && <p className="text-[11px] text-white/40 font-body">{svc.sub}</p>}
-                {svc.extra && <p className="text-[11px] text-white/40 font-body">{svc.extra}</p>}
+        <h2 className="text-2xl">راجع طلبك</h2>
+        <ul className="mt-3 border-t border-line">
+          {services.map((s) => (
+            <li key={s.type + (s.id || '')} className="flex items-center gap-4 border-b border-line py-4">
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] text-soft">{s.label}</p>
+                <h3 className="text-lg"><bdi>{s.name}</bdi></h3>
+                <p className="text-[15px] text-soft">
+                  {cityLabel(s.city)}{s.city && s.rate ? '، ' : ''}{s.rate ? <><Money value={s.rate} /> للساعة × {hours}</> : null}
+                </p>
               </div>
-              <button type="button" onClick={() => onRemove(svc.type)} className="text-white/30 hover:text-white/60 transition-colors text-sm" aria-label={`Remove ${svc.name}`}>
-                ✕
-              </button>
-            </div>
+              <div className="text-end">
+                <p className="text-lg font-semibold"><Money value={s.cost} /></p>
+                <button type="button" onClick={() => onRemove(s.type, s.id)} className="-me-2 min-h-[44px] px-2 text-soft underline underline-offset-4 hover:text-ink">شيل</button>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
+        <label className="label mt-5" htmlFor="package-notes">ملاحظات (مش ضروري)</label>
+        <textarea id="package-notes" className="field" rows="3" value={form.notes} onChange={(e) => onNotesChange(e.target.value)} />
       </div>
 
-      {(form.decorations || []).length > 0 && (
-        <div>
-          <h3 className="font-heading italic text-white text-lg mb-3">Decorations</h3>
-          <div className="space-y-2">
-            {form.decorations.map((d) => (
-              <div key={d.id} className="liquid-glass rounded-full px-5 py-2.5 flex items-center gap-3">
-                <span className="text-sm">✨</span>
-                <span className="flex-1 text-sm text-white/70 font-body">{d.name || d.title || 'Decoration'}</span>
-                <span className="text-xs text-white/50 font-body">₪{Number(d.price || 0)}</span>
-                <button type="button" onClick={() => onRemove('decor', d.id)} className="text-white/30 hover:text-white/60 text-xs">✕</button>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 liquid-glass rounded-full px-5 py-2.5 flex items-center justify-between">
-            <span className="text-xs text-white/40 font-body">Decorations Total</span>
-            <span className="text-sm text-white font-body font-medium">₪{Number(form.decorationsTotal || 0)}</span>
-          </div>
-        </div>
-      )}
-
-      <div>
-        <h3 className="font-heading italic text-white text-lg mb-2">Additional Notes</h3>
-        <textarea
-          className="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-white text-sm font-body placeholder-white/30 outline-none focus:border-white/20 transition-colors resize-none"
-          rows="3"
-          value={form.notes}
-          onChange={(e) => onNotesChange(e.target.value)}
-          placeholder="Any special requests or information..."
-        />
-      </div>
-
-      <div className="liquid-glass-strong rounded-[1rem] p-5 flex items-center justify-between">
-        <div>
-          <p className="font-heading italic text-white text-lg tracking-tight">Total Package Cost</p>
-          <p className="text-xs text-white/40 font-body mt-0.5">Final price subject to service provider confirmation</p>
-        </div>
-        <p className="font-heading italic text-white text-3xl tracking-tight">₪{Number(total || 0)}</p>
-      </div>
+      <aside className="card p-5 md:sticky md:top-24">
+        <h3 className="mb-3 text-xl">{eventLabel(form.eventType)}</h3>
+        <Rows items={[
+          { label: 'التاريخ', value: dateLabel(form.eventDate) },
+          { label: 'البداية', value: <bdi dir="ltr">{form.startTime}</bdi> },
+          { label: 'المدة', value: `${hours} ساعات` },
+          { label: 'المعازيم', value: form.numberOfGuests },
+        ]} />
+        <p className="mt-4 text-soft">المجموع</p>
+        <p className="text-[31px] font-bold"><Money value={total} /></p>
+        <p className="text-[15px] text-soft">السعر النهائي بعد موافقة المزوّدين.</p>
+      </aside>
     </div>
   )
 }

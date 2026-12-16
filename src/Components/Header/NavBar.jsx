@@ -1,31 +1,29 @@
-import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useContext, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import LoginModal from '../../Forms/LoginModal'
 import { AuthContext } from '../../context/Context'
 import UserNavProfile from './UserNavProfile'
-import AnimatedSection from '../../components/shared/AnimatedSection'
-
-const navLinks = [
-  { label: 'Home', path: '/' },
-  { label: 'Voyages', path: '/services' },
-  { label: 'Worlds', path: '/djprofile' },
-  { label: 'Innovation', path: '/new-booking' },
-]
 
 export default function NavBar() {
   const { logout, login, AuthUser } = useContext(AuthContext)
   const [open, setOpen] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [menu, setMenu] = useState(false)
   const navigate = useNavigate()
-  const location = useLocation()
 
   const role = String(AuthUser?.role || '').toLowerCase()
-  const isRegular = role === 'regular' || role === 'user'
   const isDJ = role === 'provider' || role === 'dj'
+
+  const links = [
+    { label: 'الرئيسية', path: '/' },
+    { label: 'الخدمات', path: '/services' },
+    ...(isDJ
+      ? [{ label: 'ملفي', path: '/djprofile' }, { label: 'الطلبات', path: '/dj-dashboard' }]
+      : AuthUser ? [{ label: 'حجوزاتي', path: '/profile' }] : []),
+  ]
 
   function handleLogout() {
     logout()
+    setMenu(false)
     navigate('/')
   }
 
@@ -34,106 +32,46 @@ export default function NavBar() {
     setOpen(false)
   }
 
+  // الحجز بدو حساب، فالزائر بيشوف شاشة الدخول بدل ما يرجع للرئيسية
+  function startBooking() {
+    setMenu(false)
+    if (AuthUser) navigate('/new-booking')
+    else setOpen(true)
+  }
+
+  const linkClass = ({ isActive }) =>
+    `rounded-xl px-3.5 py-2.5 transition-colors hover:bg-wash ${isActive ? 'font-semibold text-ink' : 'text-soft'}`
+
   return (
-    <>
-      <motion.nav
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: 'easeOut', delay: 0.1 }}
-        className="fixed top-4 left-4 right-4 lg:left-16 lg:right-16 z-50"
-      >
-        <div className="liquid-glass rounded-full px-4 lg:px-6 py-2.5 flex items-center justify-between max-w-7xl mx-auto">
-          <Link to="/" className="w-11 h-11 lg:w-12 lg:h-12 liquid-glass rounded-full flex items-center justify-center shrink-0">
-            <span className="font-heading italic text-white text-xl lg:text-2xl">a</span>
-          </Link>
-
-          <div className="hidden lg:flex items-center gap-1">
-            <div className="liquid-glass rounded-full px-1.5 py-1.5 flex items-center">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.path}
-                  to={link.path}
-                  className={`px-3 py-2 text-sm font-medium font-body transition-colors duration-200 rounded-full ${
-                    location.pathname === link.path ? 'text-white' : 'text-white/70 hover:text-white'
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </div>
-            <Link
-              to="/new-booking"
-              className="liquid-glass-strong rounded-full px-5 py-2 text-sm font-medium text-white flex items-center gap-2 ml-2"
-            >
-              Plan Launch
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7 17L17 7" />
-                <path d="M7 7h10v10" />
-              </svg>
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {AuthUser ? (
-              <UserNavProfile user={AuthUser} logout={handleLogout} />
-            ) : (
-              <button
-                onClick={() => setOpen(true)}
-                className="text-sm font-medium text-white/90 hover:text-white font-body transition-colors"
-              >
-                Login
-              </button>
-            )}
-            <button
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className="lg:hidden flex flex-col gap-1.5 p-2"
-              aria-label="Menu"
-            >
-              <span className={`block w-5 h-[1.5px] bg-white/80 transition-all ${mobileOpen ? 'rotate-45 translate-y-[3.25px]' : ''}`} />
-              <span className={`block w-5 h-[1.5px] bg-white/80 transition-all ${mobileOpen ? 'opacity-0' : ''}`} />
-              <span className={`block w-5 h-[1.5px] bg-white/80 transition-all ${mobileOpen ? '-rotate-45 -translate-y-[3.25px]' : ''}`} />
-            </button>
-            <div className="w-11 hidden lg:block" />
-          </div>
+    <header className="sticky top-0 z-40 border-b border-line bg-white">
+      <div className="mx-auto flex min-h-[68px] max-w-[1180px] items-center justify-between gap-4 px-4 md:px-5">
+        <div className="flex items-center gap-5">
+          <Link to="/" dir="ltr" className="text-xl font-bold">EventTune</Link>
+          <nav aria-label="القائمة الرئيسية" className="hidden items-center md:flex">
+            {links.map((l) => <NavLink key={l.path} to={l.path} end className={linkClass}>{l.label}</NavLink>)}
+          </nav>
         </div>
 
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="liquid-glass rounded-2xl mt-2 p-4 lg:hidden"
-            >
-              <div className="flex flex-col gap-2">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.path}
-                    to={link.path}
-                    onClick={() => setMobileOpen(false)}
-                    className={`px-4 py-2.5 text-sm font-medium font-body rounded-full transition-colors ${
-                      location.pathname === link.path ? 'text-white bg-white/10' : 'text-white/70 hover:text-white'
-                    }`}
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-                <Link
-                  to="/new-booking"
-                  onClick={() => setMobileOpen(false)}
-                  className="liquid-glass-strong rounded-full px-4 py-2.5 text-sm font-medium text-white text-center mt-2"
-                >
-                  Plan Launch
-                </Link>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.nav>
+        <div className="flex items-center gap-2">
+          {AuthUser
+            ? <div className="hidden md:block"><UserNavProfile user={AuthUser} logout={handleLogout} /></div>
+            : <button type="button" onClick={() => setOpen(true)} className="btn-line min-h-[44px] px-4 py-2">دخول</button>}
+          {!isDJ && <button type="button" onClick={startBooking} className="btn-dark hidden min-h-[44px] px-4 py-2 md:inline-flex">حجز جديد</button>}
+          <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="mobile-menu" className="btn-line min-h-[44px] px-4 py-2 md:hidden">
+            {menu ? 'إغلاق' : 'القائمة'}
+          </button>
+        </div>
+      </div>
 
-      {open && (
-        <LoginModal onClose={() => setOpen(false)} onLogin={handleLogin} />
+      {menu && (
+        <div id="mobile-menu" className="absolute inset-x-0 top-full flex flex-col gap-1 border-b border-line bg-white px-4 pb-4 pt-2 shadow-[0_12px_24px_rgba(22,25,27,.08)] md:hidden">
+          {links.map((l) => <NavLink key={l.path} to={l.path} end onClick={() => setMenu(false)} className={linkClass}>{l.label}</NavLink>)}
+          {!isDJ && <button type="button" onClick={startBooking} className="btn-dark mt-1">حجز جديد</button>}
+          {AuthUser && <div className="mt-2 border-t border-line pt-3"><UserNavProfile user={AuthUser} logout={handleLogout} /></div>}
+        </div>
       )}
-    </>
+
+      {open && <LoginModal onClose={() => setOpen(false)} onLogin={handleLogin} />}
+    </header>
   )
 }

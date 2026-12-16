@@ -1,12 +1,11 @@
-import React, { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "firebase/firestore";
-import '../../css/DJProfileEdit.css'
 import { db } from "../../../../../firebase/config";
 import { uploadImage } from "../../../../../firebase/upload";
 import DJProfileEdit_Forms from "./DJProfileEdit_Forms";
 import { AuthContext } from "../../../../../context/Context";
-import Pro_Card from "../Pro_Card";
+import { Note, Page } from "../../../../shared/ui";
 
 export default function DJProfileEdit() {
     const { AuthUser } = useContext(AuthContext);
@@ -82,7 +81,8 @@ export default function DJProfileEdit() {
                     portfolio: data.portfolio || [],
                 });
             } catch (e) {
-                setErr(e.message || "Failed to load profile");
+                console.error(e);
+                setErr("ما قدرنا نفتح ملفك. حدّث الصفحة وجرّب كمان مرة.");
             } finally {
                 setLoading(false);
             }
@@ -100,7 +100,7 @@ export default function DJProfileEdit() {
             setErr("");
             setMsg("");
 
-            if (!docId) return setErr("Missing DJ document id.");
+            if (!docId) return setErr("ما لقينا ملفك. حدّث الصفحة وجرّب كمان مرة.");
 
             let photoURL = form.photoURL;
 
@@ -135,17 +135,14 @@ export default function DJProfileEdit() {
                 portfolio: portfolioUrls,
             });
 
-            setForm((p) => ({ ...p, photoURL }));
+            setForm((p) => ({ ...p, photoURL, portfolio: portfolioUrls }));
             setPhotoFile(null);
             setPortfolioFiles([]);
-            setMsg("Profile saved ✅");
+            setMsg("انحفظ الملف.");
         } catch (e) {
-            setErr(e.message || "Failed to save");
+            console.error(e);
+            setErr("ما انحفظ الملف. جرّب كمان مرة.");
         }
-    }
-
-    function removePortfolio(url) {
-        setForm((p) => ({ ...p, portfolio: p.portfolio.filter((x) => x !== url) }));
     }
 
     async function savePortfolioRemove(url) {
@@ -157,28 +154,26 @@ export default function DJProfileEdit() {
             const updated = form.portfolio.filter((x) => x !== url);
             await updateDoc(doc(db, "Users", docId), { portfolio: updated });
             setForm((p) => ({ ...p, portfolio: updated }));
-            setMsg("Removed ✅");
+            setMsg("انشالت الصورة.");
         } catch (e) {
-            setErr(e.message || "Failed to remove");
+            console.error(e);
+            setErr("ما انشالت الصورة. جرّب كمان مرة.");
         }
     }
 
-    if (loading) return <div className="djedit-page">Loading...</div>;
+    if (loading) return <Page title="عدّل ملفك"><p role="status" className="py-16 text-center text-soft">لحظة...</p></Page>;
 
     return (
-        <div className="djedit-page">
-            <h1>Edit DJ Profile</h1>
-            <p className="djedit-sub">Update your info so users can book you</p>
-
-            {err && <p className="djedit-error">{err}</p>}
-            {msg && <p className="djedit-success">{msg}</p>}
-
+        <Page title="عدّل ملفك" sub="هالمعلومات بتطلع للزباين." width="max-w-[760px]">
             <DJProfileEdit_Forms
                 form={form}
                 handleSave={handleSave}
                 setField={setField}
                 setPhotoFile={setPhotoFile}
+                setPortfolioFiles={setPortfolioFiles}
+                savePortfolioRemove={savePortfolioRemove}
             />
-        </div>
+            <Note error={err} success={msg} className="mt-5" />
+        </Page>
     );
 }

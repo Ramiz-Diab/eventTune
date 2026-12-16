@@ -1,9 +1,10 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { addDoc, collection, doc, getDoc, Timestamp } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { AuthContext } from "../context/Context";
 import PackageCardSingle from "../Cards/PackageCardSingle";
+import { Empty, Note, Page } from "../Components/shared/ui";
 
 export default function BookingForms() {
     const { serviceId } = useParams();
@@ -52,10 +53,10 @@ export default function BookingForms() {
                     return;
                 }
 
-                setError("Service not found.");
+                setError("ما لقينا هالخدمة.");
             } catch (e) {
                 console.error(e);
-                setError(e?.message || "Failed to load service.");
+                setError("ما قدرنا نفتح الخدمة. جرّب كمان مرة.");
             }
         }
 
@@ -94,16 +95,16 @@ export default function BookingForms() {
             setError("");
             setSuccess("");
 
-            if (!AuthUser?.email) return setError("Please login first.");
-            if (!service) return setError("Service missing.");
+            if (!AuthUser?.email) return setError("سجّل دخول بالأول.");
+            if (!service) return setError("ما لقينا هالخدمة.");
 
-            if (!form.eventType) return setError("Choose event type.");
-            if (!form.eventDate) return setError("Choose event date.");
-            if (!form.startTime) return setError("Choose start time.");
+            if (!form.eventType) return setError("اختار نوع المناسبة.");
+            if (!form.eventDate) return setError("اختار التاريخ.");
+            if (!form.startTime) return setError("اختار ساعة البداية.");
 
             const dateTimeISO = `${form.eventDate}T${form.startTime}`;
             const dateObj = new Date(dateTimeISO);
-            if (Number.isNaN(dateObj.getTime())) return setError("Invalid date/time.");
+            if (Number.isNaN(dateObj.getTime())) return setError("التاريخ أو الساعة مش مزبوطين.");
 
             const hostId = service.id;
 
@@ -131,36 +132,22 @@ export default function BookingForms() {
                 createdAt: Timestamp.now(),
             });
 
-            const docRef = await addDoc(collection(db, "BOOKINGS"), bookingData);
-            setSuccess(`Booking sent! ID: ${docRef.id}`);
+            await addDoc(collection(db, "BOOKINGS"), bookingData);
+            setSuccess("انبعت الحجز. بتلاقيه بصفحة حجوزاتي.");
         } catch (e) {
             console.error(e);
             setSuccess("");
-            setError(e?.message || "Failed to create booking");
+            setError("ما انبعت الحجز. جرّب كمان مرة.");
         }
     }
 
-    if (!AuthUser) {
-        return (
-            <div style={{ padding: 20 }}>
-                <h2>Please login first.</h2>
-            </div>
-        );
-    }
+    if (!AuthUser) return <Page title="احجز"><Empty>سجّل دخول بالأول.</Empty></Page>;
 
     return (
-        <div style={{ padding: 20 }}>
-            {error && <p style={{ color: "crimson" }}>{error}</p>}
-            {success && <p style={{ color: "green" }}>{success}</p>}
-
-            <PackageCardSingle
-                form={form}
-                update={update}
-                service={service}
-                total={total}
-                onNotesChange={(notes) => update({ notes })}
-                onSubmit={submitBooking}
-            />
-        </div>
+        <Page title="احجز" width="max-w-[980px]">
+            {!service && !error && <p role="status" className="py-16 text-center text-soft">لحظة...</p>}
+            {service && <PackageCardSingle form={form} update={update} service={service} total={total} onSubmit={submitBooking} sent={Boolean(success)} />}
+            <Note error={error} success={success} className="mt-5" />
+        </Page>
     );
 }
