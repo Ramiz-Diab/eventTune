@@ -1,14 +1,14 @@
-import React, { useContext, useState } from 'react'
-import DJProfile from '../Components/Main/DJpages/DJProfile/DJProfile';
+import { motion } from 'framer-motion'
+import DJProfile from '../Components/Main/DJpages/DJProfile/DJProfile'
 
 export default function DJProfilePage() {
-    const [error, setError] = useState("");
-
-    return (
-        <div>
-            <DJProfile />
-            {error && <p className="djprofile-error">{error}</p>}
-
-        </div>
-    )
+  return (
+    <motion.div
+      initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+      animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+      transition={{ duration: 0.6, ease: 'easeOut' }}
+    >
+      <DJProfile />
+    </motion.div>
+  )
 }

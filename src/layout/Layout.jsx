@@ -3,11 +3,13 @@ import Header from '../Components/Header/Header'
 import Footer from '../Components/Footer/Footer'
 
 export default function Layout() {
-    return (
-        <div>
-            <Header />
-            <Outlet />
-            <Footer />
-        </div>
-    )
+  return (
+    <div className="min-h-screen bg-black flex flex-col">
+      <Header />
+      <main className="flex-1">
+        <Outlet />
+      </main>
+      <Footer />
+    </div>
+  )
 }

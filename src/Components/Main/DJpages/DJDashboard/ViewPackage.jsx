@@ -1,151 +1,119 @@
-import React, { useMemo, useState } from "react";
-import BookingReq from "./BookingReq";
-import "../css/ViewPackage.css"
+import { useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
+import BookingReq from './BookingReq'
 
 export default function ViewPackage({ b, formatEventDate, setStatus }) {
-    const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false)
+  const status = String(b.status || 'pending').toLowerCase()
 
-    const status = String(b.status || "pending").toLowerCase();
-    const badgeClass =
-        status === "accepted" ? "accepted" : status === "rejected" ? "rejected" : "pending";
+  const location = b?.venue?.location || b.location || '-'
+  const guests = b.numberOfGuests ?? '-'
+  const duration = b.durationHours ? `${b.durationHours}h` : '-'
+  const time = b.startTime || '—'
+  const total = b.totalPrice ?? 0
+  const userName = b.userName || b.userEmail || 'User'
+  const userEmail = b.userEmail || '-'
+  const djName = b?.dj?.name || b?.djEmail || b?.djId || '—'
+  const venueRate = b?.venue?.pricePerHour ?? 0
+  const venueHours = Number(b.durationHours || 0)
 
-    const location = b?.venue?.location || b.location || "-";
-    const guests = b.numberOfGuests ?? "-";
-    const duration = b.durationHours ? `${b.durationHours}h` : "-";
-    const time = b.startTime || "—";
-    const total = b.totalPrice ?? 0;
+  const decorations = useMemo(() => {
+    if (Array.isArray(b?.decorations)) return b.decorations
+    if (b?.decoration?.name) return [b.decoration]
+    return []
+  }, [b])
 
-    const userName = b.userName || b.userEmail || "User";
-    const userEmail = b.userEmail || "-";
+  const statusLabel = status === 'accepted' ? 'Approved' : status === 'rejected' ? 'Declined' : 'Pending'
+  const statusColor = status === 'accepted' ? 'bg-green-500/20 text-green-300' : status === 'rejected' ? 'bg-red-500/20 text-red-300' : 'bg-yellow-500/20 text-yellow-300'
 
-    // details values (safe)
-    const djName = b?.dj?.name || b?.djEmail || b?.djId || b?.djIdEmail || b?.djId || "—";
-
-    const venueRate = b?.venue?.pricePerHour ?? 0;
-    const venueHours = Number(b.durationHours || 0);
-
-    JSON.stringify(b?.decoration)
-
-    // decoration can be object or array (handle both)
-    const decorations = useMemo(() => {
-        if (Array.isArray(b?.decorations)) return b.decorations;
-        if (b?.decoration?.name) return [b.decoration];
-        return [];
-    }, [b]);
-
-    return (
-        <article className="dj-card">
-            {/* TOP */}
-            <div className="dj-card-top">
-                <div className="dj-person">
-                    <div className="dj-person-name">
-                        {userName} <span className={`dj-badge ${badgeClass}`}>{status}</span>
-                    </div>
-                    <div className="dj-person-email">{userEmail}</div>
-                </div>
-
-                <div className="dj-total">
-                    <div className="dj-total-label">Total Package</div>
-                    <div className="dj-total-price">${total}</div>
-                </div>
+  return (
+    <div className="liquid-glass rounded-[1.25rem] overflow-hidden">
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="font-heading italic text-white text-lg tracking-tight">{userName}</h3>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${statusColor}`}>{statusLabel}</span>
             </div>
+            <p className="text-xs text-white/40 font-body mt-0.5">{userEmail}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-white/40 font-body">Total Package</p>
+            <p className="font-heading italic text-white text-2xl tracking-tight">₪{total}</p>
+          </div>
+        </div>
 
-            {/* INFO GRID */}
-            <div className="dj-info-grid">
-                <div className="dj-info">
-                    <div className="dj-info-label">Event Type</div>
-                    <div className="dj-info-value">{b.eventType || "Booking"}</div>
-                </div>
-
-                <div className="dj-info">
-                    <div className="dj-info-label">Date</div>
-                    <div className="dj-info-value">{formatEventDate?.(b.eventDate) || "-"}</div>
-                </div>
-
-                <div className="dj-info">
-                    <div className="dj-info-label">Time & Duration</div>
-                    <div className="dj-info-value">
-                        {time} ({duration})
-                    </div>
-                </div>
-
-                <div className="dj-info">
-                    <div className="dj-info-label">Guests</div>
-                    <div className="dj-info-value">{guests} people</div>
-                </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+          {[
+            { label: 'Event Type', value: b.eventType || 'Booking' },
+            { label: 'Date', value: formatEventDate?.(b.eventDate) || '-' },
+            { label: 'Time & Duration', value: `${time} (${duration})` },
+            { label: 'Guests', value: `${guests} people` },
+          ].map((info) => (
+            <div key={info.label} className="liquid-glass rounded-full px-4 py-2">
+              <p className="text-[10px] text-white/40 font-body">{info.label}</p>
+              <p className="text-xs text-white/70 font-body font-medium">{info.value}</p>
             </div>
+          ))}
+        </div>
 
-            {/* TOGGLE BUTTON */}
-            <button
-                className={`dj-details ${open ? "open" : ""}`}
-                type="button"
-                onClick={() => setOpen((v) => !v)}
-            >
-                <span className="dj-caret">{open ? "▼" : "▶"}</span>
-                View Package Details
-            </button>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="mt-4 text-xs text-white/40 hover:text-white font-body transition-colors flex items-center gap-1"
+        >
+          <span className={`transition-transform ${open ? 'rotate-90' : ''}`}>▶</span>
+          View Package Details
+        </button>
+      </div>
 
-            {/* DETAILS PANEL */}
-            {open && (
-                <div className="dj-details-panel">
-                    <div className="dj-detail-box purple">
-                        <div className="dj-detail-title">🎵 DJ & Music Service</div>
-                        <div className="dj-detail-row"><span>DJ:</span> <b>{djName}</b></div>
-                        <div className="dj-detail-row"><span>Package Type:</span> <b>Default</b></div>
-                        <div className="dj-detail-row"><span>Package:</span> <b>{b?.djPackageName || "—"}</b></div>
-                    </div>
+      {open && (
+        <motion.div
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: 'auto', opacity: 1 }}
+          className="border-t border-white/5 px-5 py-4 space-y-3"
+        >
+          <div className="liquid-glass rounded-[1rem] p-4">
+            <p className="font-heading italic text-white text-sm mb-2">🎵 DJ & Music</p>
+            <div className="text-xs text-white/50 font-body space-y-1">
+              <p><span className="text-white/30">DJ:</span> {djName}</p>
+              <p><span className="text-white/30">Package:</span> {b?.djPackageName || 'Default'}</p>
+            </div>
+          </div>
 
-                    <div className="dj-detail-box green">
-                        <div className="dj-detail-title">🏛 Venue</div>
-                        <div className="dj-detail-row"><span>Location:</span> <b>{b?.venue?.name || location}</b></div>
-                        <div className="dj-detail-row">
-                            <span>Rate:</span>{" "}
-                            <b>${venueRate}/hour</b> × <b>{venueHours} hours</b>
-                        </div>
-                    </div>
+          <div className="liquid-glass rounded-[1rem] p-4">
+            <p className="font-heading italic text-white text-sm mb-2">🏛 Venue</p>
+            <div className="text-xs text-white/50 font-body space-y-1">
+              <p><span className="text-white/30">Location:</span> {b?.venue?.name || location}</p>
+              <p><span className="text-white/30">Rate:</span> ₪{venueRate}/hr × {venueHours}h</p>
+            </div>
+          </div>
 
-                    <div className="dj-detail-box pink">
-                        <div className="dj-detail-title">✨ Decorations ({decorations.length})</div>
-
-                        {decorations.length === 0 ? (
-                            <div className="dj-detail-row">—</div>
-                        ) : (
-                            <div className="dj-detail-split">
-                                <div className="dj-detail-list">
-                                    {decorations.map((d, i) => (
-                                        <div key={i} className="dj-detail-item">
-                                            {d.name || d.title || "Decoration"}
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div className="dj-detail-prices">
-                                    {decorations.map((d, i) => (
-                                        <div key={i} className="dj-detail-price">
-                                            ${Number(d.price || 0)}
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Notes */}
-                    <div className="dj-message">
-                        <div className="dj-message-title">Message from client:</div>
-                        <div className="dj-message-body">{b.notes || "—"}</div>
-                    </div>
+          <div className="liquid-glass rounded-[1rem] p-4">
+            <p className="font-heading italic text-white text-sm mb-2">✨ Decorations ({decorations.length})</p>
+            {decorations.length === 0 ? (
+              <p className="text-xs text-white/30 font-body">None</p>
+            ) : (
+              decorations.map((d, i) => (
+                <div key={i} className="flex items-center justify-between text-xs text-white/50 font-body">
+                  <span>{d.name || d.title || 'Decoration'}</span>
+                  <span>₪{Number(d.price || 0)}</span>
                 </div>
+              ))
             )}
+          </div>
 
-            {/* BOTTOM */}
-            <div className="dj-card-bottom">
-                <div className="dj-requested">
-                    Location: <b>{location}</b>
-                </div>
+          <div className="text-xs text-white/50 font-body">
+            <p className="text-white/30 mb-1">Message from client:</p>
+            <p>{b.notes || '—'}</p>
+          </div>
+        </motion.div>
+      )}
 
-                <BookingReq bookingId={b.id} status={b.status} onSetStatus={setStatus} />
-            </div>
-        </article>
-    );
+      <div className="px-5 py-3 border-t border-white/5 flex items-center justify-between">
+        <span className="text-xs text-white/40 font-body">📍 {location}</span>
+        <BookingReq bookingId={b.id} status={b.status} onSetStatus={setStatus} />
+      </div>
+    </div>
+  )
 }

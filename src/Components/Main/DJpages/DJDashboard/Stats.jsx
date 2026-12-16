@@ -1,47 +1,35 @@
-import React from 'react'
-import '../css/Stats.css'
+import { motion } from 'framer-motion'
 
-export default function Stats({ onCounts }) {
-    return (
-        <div>
-            <header className="dj-header">
-                <h1>Event Services Dashboard</h1>
-                <p>Manage your booking requests and event packages</p>
-            </header>
+const statCards = [
+  { label: 'Total Packages', key: 'all', icon: '▦' },
+  { label: 'Pending', key: 'pending', icon: '!' },
+  { label: 'Approved', key: 'approved', icon: '✓' },
+  { label: 'Declined', key: 'declined', icon: '✕' },
+]
 
-            <section className="dj-stats">
-                <div className="dj-stat">
-                    <div>
-                        <div className="dj-stat-label">Total Packages</div>
-                        <div className="dj-stat-value">{onCounts.all}</div>
-                    </div>
-                    <div className="dj-stat-icon blue">▦</div>
-                </div>
-
-                <div className="dj-stat">
-                    <div>
-                        <div className="dj-stat-label">Pending</div>
-                        <div className="dj-stat-value">{onCounts.pending}</div>
-                    </div>
-                    <div className="dj-stat-icon yellow">!</div>
-                </div>
-
-                <div className="dj-stat">
-                    <div>
-                        <div className="dj-stat-label">Approved</div>
-                        <div className="dj-stat-value">{onCounts.approved}</div>
-                    </div>
-                    <div className="dj-stat-icon green">✓</div>
-                </div>
-
-                <div className="dj-stat">
-                    <div>
-                        <div className="dj-stat-label">Declined</div>
-                        <div className="dj-stat-value">{onCounts.declined}</div>
-                    </div>
-                    <div className="dj-stat-icon red">✕</div>
-                </div>
-            </section>
-        </div>
-    )
+export default function Stats({ counts }) {
+  return (
+    <motion.div
+      initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+      animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+      transition={{ delay: 0.1 }}
+      className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8"
+    >
+      {statCards.map((stat, i) => (
+        <motion.div
+          key={stat.key}
+          initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+          animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 + i * 0.08 }}
+          className="liquid-glass rounded-[1.25rem] p-5 flex items-center justify-between"
+        >
+          <div>
+            <p className="text-xs text-white/40 font-body">{stat.label}</p>
+            <p className="font-heading italic text-white text-3xl tracking-tight mt-1">{counts[stat.key]}</p>
+          </div>
+          <div className="text-xl text-white/20 font-body">{stat.icon}</div>
+        </motion.div>
+      ))}
+    </motion.div>
+  )
 }

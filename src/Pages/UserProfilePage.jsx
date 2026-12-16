@@ -1,9 +1,5 @@
-import UserDashboard from '../Components/Main/UserPages/UserDashboard';
+import UserDashboard from '../Components/Main/UserPages/UserDashboard'
 
 export default function UserProfilePage() {
-    return (
-        <div>
-            <UserDashboard />
-        </div>
-    )
+  return <UserDashboard />
 }

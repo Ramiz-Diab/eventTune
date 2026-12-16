@@ -1,204 +1,180 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
-import { Navigate, Link } from "react-router-dom";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
-
-
-import "./css/UserDashboard.css";
-import { db } from "../../../firebase/config";
-import { AuthContext } from "../../../context/Context";
+import { useContext, useEffect, useMemo, useState } from 'react'
+import { Navigate, Link } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { collection, onSnapshot, query, where } from 'firebase/firestore'
+import { db } from '../../../firebase/config'
+import { AuthContext } from '../../../context/Context'
 
 export default function UserDashboard() {
-    const { AuthUser } = useContext(AuthContext);
+  const { AuthUser } = useContext(AuthContext)
+  if (!AuthUser) return <Navigate to="/" replace />
+  const role = String(AuthUser.role || '').toLowerCase()
+  const isRegular = role === 'regular' || role === 'user'
+  if (!isRegular) return <Navigate to="/" replace />
 
-    if (!AuthUser) return <Navigate to="/" replace />;
+  const [bookings, setBookings] = useState([])
+  const [activeTab, setActiveTab] = useState('all')
+  const [error, setError] = useState('')
 
-    const role = String(AuthUser.role || "").toLowerCase();
-    const isRegular = role === "regular" || role === "user";
-    if (!isRegular) return <Navigate to="/" replace />;
+  useEffect(() => {
+    if (!AuthUser?.email) return
+    setError('')
+    const q = query(collection(db, 'BOOKINGS'), where('userId', '==', AuthUser.email))
+    const unsub = onSnapshot(q,
+      (snap) => { setBookings(snap.docs.map((d) => ({ id: d.id, ...d.data() }))) },
+      (err) => setError(err.message || 'Failed to load bookings')
+    )
+    return () => unsub()
+  }, [AuthUser?.email])
 
-    const [bookings, setBookings] = useState([]);
-    const [activeTab, setActiveTab] = useState("all"); // all | pending | accepted | rejected
-    const [error, setError] = useState("");
+  const stats = useMemo(() => {
+    const total = bookings.length
+    const pending = bookings.filter((b) => (b.status || 'pending') === 'pending').length
+    const confirmed = bookings.filter((b) => (b.status || '') === 'accepted').length
+    const totalSpent = bookings.filter((b) => b.status === 'accepted').reduce((sum, b) => sum + Number(b.totalPrice || 0), 0)
+    return { total, pending, confirmed, totalSpent }
+  }, [bookings])
 
-    useEffect(() => {
-        if (!AuthUser?.email) return;
+  const counts = useMemo(() => ({
+    all: bookings.length,
+    pending: bookings.filter((b) => (b.status || 'pending') === 'pending').length,
+    approved: bookings.filter((b) => (b.status || '') === 'accepted').length,
+    declined: bookings.filter((b) => (b.status || '') === 'rejected').length,
+  }), [bookings])
 
-        setError("");
+  const filtered = useMemo(() => {
+    if (activeTab === 'pending') return bookings.filter((b) => (b.status || 'pending') === 'pending')
+    if (activeTab === 'accepted') return bookings.filter((b) => (b.status || '') === 'accepted')
+    if (activeTab === 'rejected') return bookings.filter((b) => (b.status || '') === 'rejected')
+    return bookings
+  }, [bookings, activeTab])
 
-        const q = query(
-            collection(db, "BOOKINGS"),
-            where("userId", "==", AuthUser.email)
-        );
+  const tabs = [
+    { key: 'all', label: 'All' },
+    { key: 'pending', label: 'Pending' },
+    { key: 'accepted', label: 'Approved' },
+    { key: 'rejected', label: 'Declined' },
+  ]
 
-        const unsub = onSnapshot(
-            q,
-            (snap) => {
-                const data = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-                setBookings(data);
-            },
-            (err) => setError(err.message || "Failed to load bookings")
-        );
-
-        return () => unsub();
-    }, [AuthUser?.email]);
-
-    const stats = useMemo(() => {
-        const total = bookings.length;
-        const pending = bookings.filter((b) => (b.status || "pending") === "pending").length;
-        const confirmed = bookings.filter((b) => (b.status || "") === "accepted").length;
-        const totalSpent = bookings
-            .filter((b) => b.status === "accepted")
-            .reduce((sum, b) => sum + Number(b.totalPrice || 0), 0);
-
-        return { total, pending, confirmed, totalSpent };
-    }, [bookings]);
-
-
-    const counts = useMemo(() => {
-        const all = bookings.length;
-        const pending = bookings.filter((b) => (b.status || "pending") === "pending").length;
-        const approved = bookings.filter((b) => (b.status || "") === "accepted").length;
-        const declined = bookings.filter((b) => (b.status || "") === "rejected").length;
-        return { all, pending, approved, declined };
-    }, [bookings]);
-
-    const filtered = useMemo(() => {
-        if (activeTab === "pending") return bookings.filter((b) => (b.status || "pending") === "pending");
-        if (activeTab === "accepted") return bookings.filter((b) => (b.status || "") === "accepted");
-        if (activeTab === "rejected") return bookings.filter((b) => (b.status || "") === "rejected");
-        return bookings;
-    }, [bookings, activeTab]);
-
-    return (
-        <div className="ud-page">
-            <div className="ud-header">
-                <h1 className="ud-title">My Event Bookings</h1>
-                <p className="ud-sub">View and manage all your event booking packages</p>
-            </div>
-
-            {error && <p className="ud-error">{error}</p>}
-
-            {/* Stats */}
-            <div className="ud-stats">
-                <div className="ud-stat">
-                    <div>
-                        <div className="ud-stat-label">Total Bookings</div>
-                        <div className="ud-stat-value">{stats.total}</div>
-                    </div>
-                    <div className="ud-stat-icon">▦</div>
-                </div>
-
-                <div className="ud-stat">
-                    <div>
-                        <div className="ud-stat-label">Pending</div>
-                        <div className="ud-stat-value">{stats.pending}</div>
-                    </div>
-                    <div className="ud-stat-icon warn">!</div>
-                </div>
-
-                <div className="ud-stat">
-                    <div>
-                        <div className="ud-stat-label">Confirmed</div>
-                        <div className="ud-stat-value">{stats.confirmed}</div>
-                    </div>
-                    <div className="ud-stat-icon ok">✓</div>
-                </div>
-
-                <div className="ud-stat">
-                    <div>
-                        <div className="ud-stat-label">Total Spent</div>
-                        <div className="ud-stat-value">${stats.totalSpent}</div>
-                    </div>
-                    <div className="ud-stat-icon money">$</div>
-                </div>
-            </div>
-
-            {/* Purple Banner */}
-            <div className="ud-banner">
-                <div>
-                    <h3>Ready to Plan Another Event?</h3>
-                    <p>Create a new booking package with our comprehensive services</p>
-                </div>
-
-                <Link className="ud-banner-btn" to="/new-booking">
-                    + New Booking
-                </Link>
-            </div>
-
-            {/* Tabs */}
-            <div className="ud-tabs">
-                <button
-                    className={`ud-tab ${activeTab === "all" ? "active" : ""}`}
-                    onClick={() => setActiveTab("all")}
-                    type="button"
-                >
-                    All ({counts.all})
-                </button>
-
-                <button
-                    className={`ud-tab ${activeTab === "pending" ? "active" : ""}`}
-                    onClick={() => setActiveTab("pending")}
-                    type="button"
-                >
-                    Pending ({counts.pending})
-                </button>
-
-                <button
-                    className={`ud-tab ${activeTab === "accepted" ? "active" : ""}`}
-                    onClick={() => setActiveTab("accepted")}
-                    type="button"
-                >
-                    Approved ({counts.approved})
-                </button>
-
-                <button
-                    className={`ud-tab ${activeTab === "rejected" ? "active" : ""}`}
-                    onClick={() => setActiveTab("rejected")}
-                    type="button"
-                >
-                    Declined ({counts.declined})
-                </button>
-            </div>
-
-            {/* List / Empty */}
-            <div className="ud-list">
-                {filtered.length === 0 ? (
-                    <div className="ud-empty">
-                        <div className="ud-empty-icon">▦</div>
-                        <div className="ud-empty-title">No bookings found</div>
-                        <div className="ud-empty-sub">You haven't created any bookings yet.</div>
-                        <Link className="ud-empty-btn" to="/new-booking">
-                            + Create Your First Booking
-                        </Link>
-                    </div>
-                ) : (
-                    filtered.map((b) => {
-                        const status = String(b.status || "pending").toLowerCase();
-                        const statusLabel =
-                            status === "accepted" ? "Approved" :
-                                status === "rejected" ? "Declined" : "Pending";
-
-                        const dateText =
-                            b.eventDate?.toDate ? b.eventDate.toDate().toLocaleString() : "";
-
-                        return (
-                            <div className="ud-card" key={b.id}>
-                                <div className="ud-card-top">
-                                    <div className="ud-card-title">{b.eventType || "Booking"}</div>
-                                    <span className={`ud-badge ${status}`}>{statusLabel}</span>
-                                </div>
-
-                                <div className="ud-card-grid">
-                                    <div><b>Date:</b> {dateText || "-"}</div>
-                                    <div><b>Guests:</b> {b.numberOfGuests ?? "-"}</div>
-                                    <div><b>DJ:</b> {b.djId || "-"}</div>
-                                    <div><b>Total:</b> ${b.totalPrice ?? 0}</div>
-                                </div>
-                            </div>
-                        );
-                    })
-                )}
-            </div>
+  return (
+    <div className="min-h-screen bg-black pt-28 pb-16 px-8 lg:px-16">
+      <motion.div
+        initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+        animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+        className="max-w-6xl mx-auto"
+      >
+        <div className="mb-2">
+          <p className="text-xs font-body text-white/40 tracking-widest uppercase mb-2">// My Voyages</p>
+          <h1 className="font-heading italic text-white text-4xl md:text-5xl tracking-tight">My Event Bookings</h1>
+          <p className="mt-1 text-sm text-white/50 font-body font-light">View and manage all your event booking packages</p>
         </div>
-    );
+
+        {error && (
+          <div className="liquid-glass rounded-full px-4 py-2 inline-block mt-4">
+            <p className="text-xs text-red-300 font-body">{error}</p>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+          {[
+            { label: 'Total Bookings', value: stats.total, icon: '▦' },
+            { label: 'Pending', value: stats.pending, icon: '!' },
+            { label: 'Confirmed', value: stats.confirmed, icon: '✓' },
+            { label: 'Total Spent', value: `₪${stats.totalSpent}`, icon: '₪' },
+          ].map((stat, i) => (
+            <motion.div
+              key={stat.label}
+              initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+              animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 + i * 0.08 }}
+              className="liquid-glass rounded-[1.25rem] p-5 flex items-center justify-between"
+            >
+              <div>
+                <p className="text-xs text-white/40 font-body">{stat.label}</p>
+                <p className="font-heading italic text-white text-3xl tracking-tight mt-1">{stat.value}</p>
+              </div>
+              <div className="text-xl text-white/20 font-body">{stat.icon}</div>
+            </motion.div>
+          ))}
+        </div>
+
+        <motion.div
+          initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+          animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="mt-8 liquid-glass rounded-[1.25rem] p-6 flex flex-col md:flex-row items-center justify-between gap-4"
+        >
+          <div>
+            <h3 className="font-heading italic text-white text-xl tracking-tight">Ready to Plan Another Event?</h3>
+            <p className="text-sm text-white/50 font-body font-light mt-1">Create a new booking package with our comprehensive services</p>
+          </div>
+          <Link to="/new-booking" className="liquid-glass-strong rounded-full px-6 py-3 text-sm font-medium text-white whitespace-nowrap">
+            + New Booking
+          </Link>
+        </motion.div>
+
+        <motion.div
+          initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+          animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+          transition={{ delay: 0.35 }}
+          className="flex flex-wrap items-center gap-2 mt-8"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              className={`rounded-full px-4 py-2 text-sm font-body transition-all ${
+                activeTab === tab.key ? 'liquid-glass-strong text-white' : 'liquid-glass text-white/60 hover:text-white'
+              }`}
+              onClick={() => setActiveTab(tab.key)}
+            >
+              {tab.label} ({counts[tab.key]})
+            </button>
+          ))}
+        </motion.div>
+
+        <div className="mt-6 space-y-4">
+          {filtered.length === 0 ? (
+            <div className="liquid-glass rounded-[1.25rem] p-10 text-center">
+              <p className="text-white/40 font-body text-sm">No bookings found.</p>
+              <Link to="/new-booking" className="inline-block mt-4 liquid-glass-strong rounded-full px-6 py-2.5 text-sm font-medium text-white">
+                + Create Your First Booking
+              </Link>
+            </div>
+          ) : (
+            filtered.map((b, i) => {
+              const status = String(b.status || 'pending').toLowerCase()
+              const statusLabel = status === 'accepted' ? 'Approved' : status === 'rejected' ? 'Declined' : 'Pending'
+              const dateText = b.eventDate?.toDate ? b.eventDate.toDate().toLocaleString() : ''
+
+              return (
+                <motion.div
+                  key={b.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="liquid-glass rounded-[1.25rem] p-6"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-heading italic text-white text-xl tracking-tight">{b.eventType || 'Booking'}</h3>
+                    <span className={`text-[10px] px-3 py-1 rounded-full font-medium ${
+                      status === 'accepted' ? 'bg-green-500/20 text-green-300' :
+                      status === 'rejected' ? 'bg-red-500/20 text-red-300' :
+                      'bg-yellow-500/20 text-yellow-300'
+                    }`}>{statusLabel}</span>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs text-white/50 font-body">
+                    <div><span className="text-white/30">Date:</span> {dateText || '-'}</div>
+                    <div><span className="text-white/30">Guests:</span> {b.numberOfGuests ?? '-'}</div>
+                    <div><span className="text-white/30">DJ:</span> {b.djId || '-'}</div>
+                    <div><span className="text-white/30">Total:</span> ₪{b.totalPrice ?? 0}</div>
+                  </div>
+                </motion.div>
+              )
+            })
+          )}
+        </div>
+      </motion.div>
+    </div>
+  )
 }

@@ -1,18 +1,20 @@
-import React from "react";
-import '../css/BookingReq.css'
-
 export default function BookingReq({ bookingId, status, onSetStatus }) {
-    if (status !== "pending") return null;
+  if (status !== 'pending') return null
 
-    return (
-        <div className="dj-actions">
-            <button className="dj-btn approve" onClick={() => onSetStatus(bookingId, "accepted")}>
-                Accept
-            </button>
-
-            <button className="dj-btn decline" onClick={() => onSetStatus(bookingId, "rejected")}>
-                Deny
-            </button>
-        </div>
-    );
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        onClick={() => onSetStatus(bookingId, 'accepted')}
+        className="liquid-glass-strong rounded-full px-4 py-1.5 text-xs font-medium text-white hover:opacity-90 transition-all"
+      >
+        Accept
+      </button>
+      <button
+        onClick={() => onSetStatus(bookingId, 'rejected')}
+        className="liquid-glass rounded-full px-4 py-1.5 text-xs text-white/60 hover:text-white transition-colors"
+      >
+        Deny
+      </button>
+    </div>
+  )
 }
