@@ -78,7 +78,7 @@ export default function UserDashboard() {
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
               {[
-                ['التاريخ', dateLabel(b.eventDate)],
+                ['التاريخ', dateLabel(b.eventDate || b.date)],
                 ['المعازيم', b.numberOfGuests],
                 ['الخدمة', <bdi key="s">{b.venue?.name || b.service?.title || b.serviceTitle || b.dj?.name}</bdi>],
                 ['المجموع', <Money key="t" value={b.totalPrice ?? b.servicePrice} />],

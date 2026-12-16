@@ -7,7 +7,6 @@ import LoginPage from '../Pages/LoginPage';
 import ServicesPage from '../Pages/ServicesPage';
 import UserProfilePage from '../Pages/UserProfilePage';
 import { SafeRoute } from '../auth/Role';
-import CardPage from '../Pages/CardPage';
 import BookingPage from '../Pages/BookingPage';
 import DJProfileEdit from '../Components/Main/DJpages/DJProfile/DJProfileEdit/DJProfileEdit';
 import ServiceDetails from '../Components/Main/Services/ServiceDetails';
@@ -52,10 +51,6 @@ export const router = createBrowserRouter([
                     <SafeRoute allow="dj">
                         <DJDashboard />
                     </SafeRoute>
-            },
-            {
-                path: "/cards",
-                element: <CardPage />
             },
             {
                 path: "/new-booking",

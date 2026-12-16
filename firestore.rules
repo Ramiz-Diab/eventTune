@@ -1,0 +1,64 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email is string;
+    }
+    function myEmail() {
+      return request.auth.token.email;
+    }
+
+    // الكتالوج: الكل بيقرا، والتعديل من Firebase Console بس
+    match /Collection/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // الحجوزات: بيشوفها صاحب الحجز والـ DJ اللي انبعتتلو بس
+    match /BOOKINGS/{id} {
+      allow read: if signedIn()
+        && (resource.data.userId == myEmail() || resource.data.djEmail == myEmail());
+
+      allow create: if signedIn()
+        && request.resource.data.userId == myEmail()
+        && request.resource.data.userEmail == myEmail()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().size() <= 40;
+
+      // الـ DJ بيغيّر الحالة بس، وما بيقدر يلمس السعر أو التفاصيل
+      allow update: if signedIn()
+        && resource.data.djEmail == myEmail()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['accepted', 'rejected'];
+
+      allow delete: if false;
+    }
+
+    // المستخدمين: ملف الـ DJ عام لأنو بيطلع بالموقع، وملف الزبون إلو بس.
+    // عشان هيك ممنوع نحط بملف الـ DJ أي إشي سري.
+    match /Users/{id} {
+      allow read: if resource.data.role == 'dj'
+        || (signedIn() && resource.data.email == myEmail());
+
+      allow create: if signedIn()
+        && request.resource.data.email == myEmail()
+        && request.resource.data.role in ['user', 'dj']
+        && request.resource.data.keys().hasOnly([
+          'name', 'email', 'phone', 'role', 'createdAt', 'profileImage',
+          'location', 'pricePerHour', 'photoURL', 'tags', 'portfolio'
+        ]);
+
+      allow update: if signedIn()
+        && resource.data.email == myEmail()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'phone', 'location', 'pricePerHour', 'photoURL', 'tags', 'portfolio'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // أي إشي ثاني مسكّر تلقائياً
+  }
+}
